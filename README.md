@@ -112,3 +112,7 @@ Public sites made for testing scanners:
 - [ ] Match `Server` and `X-Powered-By` versions to known CVEs using the NVD API
 - [ ] Scan several targets from a file, and exit with a non-zero code when HIGH findings exist (for CI)
 - [ ] Split the checks into separate modules and add `pytest` tests that use saved responses
+
+## License
+
+[MIT](LICENSE)
