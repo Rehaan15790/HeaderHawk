@@ -11,6 +11,8 @@ from .findings import finding, grade, merge, sort_findings
 from .net import fetch, host_url, is_html, new_session, normalize_url, origin
 
 SOFTWARE_HEADERS = ("Server", "X-Powered-By", "X-Generator")
+TLS_REFUSALS = ("ALERT_HANDSHAKE_FAILURE", "ALERT_PROTOCOL_VERSION", "ALERT_INSUFFICIENT_SECURITY", "UNSUPPORTED_PROTOCOL",
+                "DH_KEY_TOO_SMALL", "BAD_DH_VALUE")
 
 
 def located(findings, url):
@@ -64,14 +66,18 @@ def crawl_site(session, links, base, limit, verify, seen):
 
 
 def tls_only(url, error):
-    p = urlparse(url)
-    found = tls.check_tls(p.hostname, p.port or 443, certificate=False) if p.scheme == "https" else []
-    if all(f["severity"] == "info" for f in found):
+    failed = getattr(error.request, "url", None) or url
+    p = urlparse(failed)
+    if p.scheme != "https":
         return None
     m = re.search(r"\[SSL: (\w+)\]", str(error))
-    detail = f" ({m.group(1)})" if m else ""
+    reason = m.group(1) if m else ""
+    found = tls.check_tls(p.hostname, p.port or 443, certificate=False)
+    if not any(r in reason for r in TLS_REFUSALS) and all(f["severity"] == "info" for f in found):
+        return None
+    detail = f" ({reason})" if reason else ""
     note = finding("HH-HTTPS-005", f"Connection fails with modern TLS settings{detail}, so only the TLS checks ran")
-    return located([note, *found], url)
+    return failed, located([note, *found], f"https://{p.netloc}/")
 
 
 def build_report(url, final, status, pages, findings):
@@ -96,10 +102,10 @@ def scan(url, check_files=True, crawl=1, check_eol=True):
         try:
             resp, findings = fetch(url, session)
         except requests.exceptions.SSLError as e:
-            findings = tls_only(url, e)
-            if findings is None:
+            result = tls_only(url, e)
+            if result is None:
                 raise
-            return build_report(url, url, None, [], findings)
+            return build_report(url, result[0], None, [], result[1])
         verify = not findings
         with resp:
             final, status = resp.url, resp.status_code

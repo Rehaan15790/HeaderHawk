@@ -380,7 +380,7 @@ Linux distributions such as Debian and Ubuntu backport security fixes into old v
 
 <br>
 
-When certificate verification fails, `fetch` records a High finding and fetches the page again without verification, so the other checks still run. When the connection fails because the server only offers old TLS versions or weak cipher suites, there is no page to check, but the TLS probes can still connect, so the scan runs them and reports what the server is missing. The first version stopped with an error on exactly the servers with the worst TLS. Any other failure, such as a server that only speaks plain HTTP, still stops the scan instead of being reported as a TLS problem.
+When certificate verification fails, `fetch` records a High finding and fetches the page again without verification, so the other checks still run. When the connection fails because the server only offers old TLS versions or weak cipher suites, there is no page to check, but the TLS probes can still connect, so the scan runs them and reports what the server is missing. If the server refuses every cipher suite this Python's OpenSSL can offer, as an RC4-only server does now that OpenSSL no longer includes RC4, the report says so and names the suites it couldn't test. The first version stopped with an error on exactly the servers with the worst TLS. Any other failure, such as a server that only speaks plain HTTP, still stops the scan instead of being reported as a TLS problem.
 
 </details>
 
@@ -454,7 +454,7 @@ The main request reads at most 1 MB of the page, the exposed-file checks at most
 pytest -q
 ```
 
-279 tests. They start real HTTP and HTTPS servers on `127.0.0.1`, with certificates from a throwaway certificate authority made by [trustme](https://github.com/python-trio/trustme), and replace endoflife.date with fixed data, so they need no internet access. GitHub Actions runs them on Python 3.9 and 3.13 for every push.
+281 tests. They start real HTTP and HTTPS servers on `127.0.0.1`, with certificates from a throwaway certificate authority made by [trustme](https://github.com/python-trio/trustme), and replace endoflife.date with fixed data, so they need no internet access. GitHub Actions runs them on Python 3.9 and 3.13 for every push.
 
 | Suite | Covers |
 | --- | --- |

@@ -238,12 +238,16 @@ def test_scan_continues_after_a_certificate_failure(serve, tls_context):
     assert report["grade"] == "C"
 
 
-def refuse(*args, **kwargs):
-    raise requests.exceptions.SSLError("[SSL: TLSV1_ALERT_PROTOCOL_VERSION] tlsv1 alert protocol version (_ssl.c:1000)")
+def refuse(reason="TLSV1_ALERT_PROTOCOL_VERSION", url=None):
+    def fail(*args, **kwargs):
+        request = requests.Request("GET", url).prepare() if url else None
+        raise requests.exceptions.SSLError(f"[SSL: {reason}] {reason.lower()} (_ssl.c:1000)", request=request)
+
+    return fail
 
 
 def test_tls_checks_still_run_when_modern_settings_cannot_connect(monkeypatch):
-    monkeypatch.setattr(scanner, "fetch", refuse)
+    monkeypatch.setattr(scanner, "fetch", refuse())
     monkeypatch.setattr(tls, "check_tls", lambda host, port, certificate: [finding("HH-TLS-006", "Protocols accepted: TLS 1.0"),
                                                                           finding("HH-TLS-008")])
     report = scan("https://old.example.test/")
@@ -254,13 +258,35 @@ def test_tls_checks_still_run_when_modern_settings_cannot_connect(monkeypatch):
     assert report["findings"][0]["urls"] == ["https://old.example.test/"]
 
 
+def test_a_refused_handshake_is_reported_even_when_the_cause_cannot_be_tested(monkeypatch):
+    checked = []
+    monkeypatch.setattr(scanner, "fetch", refuse("SSLV3_ALERT_HANDSHAKE_FAILURE", "https://www.example.test/login"))
+    monkeypatch.setattr(tls, "check_tls", lambda host, port, certificate: checked.append(host) or [
+        finding("HH-TLS-006", "Protocols accepted: none"), finding("HH-TLS-017", "Cipher checks: ... cannot test: RC4")])
+    report = scan("http://example.test/")
+    assert checked == ["www.example.test"] and report["final_url"] == "https://www.example.test/login"
+    assert ids(report["findings"]) == ["HH-HTTPS-005", "HH-TLS-006", "HH-TLS-017"] and report["grade"] == "C"
+
+
 def test_tls_failure_without_a_tls_problem_stops_the_scan(monkeypatch):
-    monkeypatch.setattr(scanner, "fetch", refuse)
+    monkeypatch.setattr(scanner, "fetch", refuse("WRONG_VERSION_NUMBER"))
     monkeypatch.setattr(tls, "check_tls", lambda *a, **kw: [finding("HH-TLS-006", "Protocols accepted: none")])
     with pytest.raises(requests.exceptions.SSLError):
         scan("https://example.test/")
+    monkeypatch.setattr(scanner, "fetch", refuse())
     with pytest.raises(requests.exceptions.SSLError):
         scan("http://example.test/")
+
+
+def test_server_that_refuses_every_cipher_this_openssl_offers(monkeypatch):
+    monkeypatch.setattr(tls, "handshake", lambda *a, **kw: Handshake(False, "SSLV3_ALERT_HANDSHAKE_FAILURE"))
+    monkeypatch.setattr(tls, "client_context", lambda versions, spec: None if spec in ("RC4", "3DES") else object())
+    assert messages(tls.check_tls("example.test", 443, certificate=False)) == [
+        "Protocols accepted: none",
+        "Cipher checks: the server refused every cipher suite this Python's OpenSSL offers, "
+        "so it may only accept ones this OpenSSL cannot test: RC4, 3DES"]
+    monkeypatch.setattr(tls, "client_context", lambda versions, spec: object())
+    assert ids(tls.check_tls("example.test", 443, certificate=False)) == ["HH-TLS-006"]
 
 
 def test_scan_of_a_server_with_only_tls_10(tls_server, old_tls):

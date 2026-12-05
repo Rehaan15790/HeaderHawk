@@ -27,6 +27,7 @@ FORWARD_SECRET = "kEECDH:kEDH:!aNULL"
 DHE = "kEDH:!aNULL"
 DH_TOO_SMALL = "DH_KEY_TOO_SMALL"
 DH_INVALID = "BAD_DH_VALUE"
+REFUSED = "ALERT_HANDSHAKE_FAILURE"
 
 Handshake = namedtuple("Handshake", "ok reason der alpn", defaults=(None, None, None))
 
@@ -58,7 +59,7 @@ def check_certificate(host, port=443):
     return out
 
 
-def handshake(host, port, versions=("TLSv1", "TLSv1_3"), ciphers="ALL:COMPLEMENTOFALL", level=0, alpn=None):
+def client_context(versions, ciphers, level=0, alpn=None):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
@@ -70,6 +71,13 @@ def handshake(host, port, versions=("TLSv1", "TLSv1_3"), ciphers="ALL:COMPLEMENT
         if alpn:
             ctx.set_alpn_protocols(alpn)
     except (AttributeError, ValueError, NotImplementedError, ssl.SSLError):
+        return None
+    return ctx
+
+
+def handshake(host, port, versions=("TLSv1", "TLSv1_3"), ciphers="ALL:COMPLEMENTOFALL", level=0, alpn=None):
+    ctx = client_context(versions, ciphers, level, alpn)
+    if ctx is None:
         return Handshake(None)
     throttle.wait()
     try:
@@ -127,6 +135,14 @@ def check_dh(host, port):
     return []
 
 
+def check_refused():
+    untested = [name for name, spec, _, _ in WEAK_CIPHERS if client_context(LEGACY, spec) is None]
+    if not untested:
+        return []
+    return [finding("HH-TLS-017", "Cipher checks: the server refused every cipher suite this Python's OpenSSL offers, "
+                                  f"so it may only accept ones this OpenSSL cannot test: {', '.join(untested)}")]
+
+
 def describe_key(der):
     try:
         key = x509.load_der_x509_certificate(der).public_key()
@@ -164,6 +180,8 @@ def check_tls(host, port=443, certificate=True):
         out += check_ciphers(host, port, tls13=bool(results["TLS 1.3"].ok))
     elif any(r.reason in (DH_TOO_SMALL, DH_INVALID) for r in legacy):
         out += check_dh(host, port)
+    elif not results["TLS 1.3"].ok and any(REFUSED in (r.reason or "") for r in legacy):
+        out += check_refused()
     if any(r.ok for r in results.values()):
         out += check_key(next((r.der for r in results.values() if r.der), None)) + check_http2(host, port)
     return out

@@ -12,6 +12,7 @@ from datetime import date
 import requests
 
 from headerhawk import __version__
+from headerhawk.checks.tls import LEGACY, WEAK_CIPHERS, client_context
 from headerhawk.net import throttle
 from headerhawk.scanner import scan
 
@@ -86,7 +87,9 @@ def main():
         tally[outcome] = tally.get(outcome, 0) + 1
         rules = ", ".join(f"not {r[1:]}" if r.startswith("!") else r for r in expected) or "-"
         rows.append(f"| `{url.split('//')[1].rstrip('/')}` | {problem} | {rules} | {text} |")
-    print(f"HeaderHawk {__version__}, Python {platform.python_version()}, {ssl.OPENSSL_VERSION}, {date.today()}\n")
+    missing = [name for name, spec, _, _ in WEAK_CIPHERS if client_context(LEGACY, spec) is None]
+    cannot = f" (cannot offer {', '.join(missing)} suites)" if missing else ""
+    print(f"HeaderHawk {__version__}, Python {platform.python_version()}, {ssl.OPENSSL_VERSION}{cannot}, {date.today()}\n")
     print("| Test site | Problem | Expected | Result |\n| --- | --- | --- | --- |")
     print("\n".join(rows))
     print("\n" + ", ".join(f"{n} {outcome}" for outcome, n in tally.items()))
