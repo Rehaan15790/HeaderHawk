@@ -13,6 +13,7 @@
   <a href="#usage">Usage</a> ·
   <a href="#use-it-in-ci">CI</a> ·
   <a href="#what-it-checks">What it checks</a> ·
+  <a href="#accuracy">Accuracy</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#engineering-decisions">Engineering decisions</a> ·
   <a href="#security">Security</a> ·
@@ -42,6 +43,7 @@
 - **Grades the site.** A score out of 100 and a letter from A to F, so you can compare scans before and after a fix.
 - **Flags end-of-life software.** A version such as `X-Powered-By: PHP/5.6.40` is checked against [endoflife.date](https://endoflife.date).
 - **Scans many sites and pages.** `-f sites.txt` scans a list of sites in parallel, `--crawl 20` follows links on each one, and `--rate` keeps the traffic polite.
+- **Is measured, not just claimed.** The [accuracy table](#accuracy) shows what it catches and misses on badssl.com's deliberately broken sites.
 - **Fits into CI.** `--fail-on high` exits with code 1, `--baseline` fails only on new findings, and `.headerhawk.toml` records accepted risks with a reason and an expiry date.
 
 ## Install
@@ -121,7 +123,7 @@ Without `--brief`, each finding is followed by its fix:
 
 Public sites made for testing scanners:
 
-- [badssl.com](https://badssl.com): for example `https://expired.badssl.com`, `https://rc4.badssl.com` and `https://mixed-script.badssl.com`.
+- [badssl.com](https://badssl.com): for example `https://expired.badssl.com`, `https://dh1024.badssl.com` and `https://mixed-script.badssl.com`.
 - [testphp.vulnweb.com](http://testphp.vulnweb.com): a deliberately vulnerable site run by Acunetix.
 - [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/) and [DVWA](https://github.com/digininja/DVWA): run these on your own machine.
 
@@ -223,6 +225,47 @@ The site starts with 100 points. Each finding subtracts 25 for High, 10 for Medi
 | F | below 60 |
 
 A single High finding takes a site down to C at best. The grade is a quick summary for comparing scans, not a certificate of safety.
+
+## Accuracy
+
+[badssl.com](https://badssl.com) is a set of deliberately broken websites, run by the [Chromium project](https://github.com/chromium/badssl.com) for testing TLS clients. [`scripts/accuracy.py`](scripts/accuracy.py) scans 27 of them and checks two things: that the expected rule fires on each broken site, and that nothing fires on the sites that are set up correctly. The [accuracy workflow](.github/workflows/accuracy.yml) runs it on GitHub's servers, because the TLS checks need a direct internet connection.
+
+**Every problem that HeaderHawk checks for and can test was detected (19 of 19), with no false alarms on the 3 correctly configured sites.** Of the other 5 sites, 3 need cipher suites this OpenSSL can't offer, and 2 test checks HeaderHawk doesn't have. Run on 5 December 2026 with HeaderHawk 0.6.0, Python 3.13.18 and OpenSSL 3.0.13.
+
+| Test site | Problem | Expected | Result |
+| --- | --- | --- | --- |
+| `expired.badssl.com` | Expired certificate | HH-TLS-001 | Detected |
+| `wrong.host.badssl.com` | Certificate for another host | HH-TLS-001 | Detected |
+| `self-signed.badssl.com` | Self-signed certificate | HH-TLS-001 | Detected |
+| `untrusted-root.badssl.com` | Untrusted root certificate | HH-TLS-001 | Detected |
+| `incomplete-chain.badssl.com` | Missing intermediate certificate | HH-TLS-001 | Detected |
+| `revoked.badssl.com` | Revoked certificate | HH-TLS-001 | Not checked: revocation (OCSP and CRLs) |
+| `no-sct.badssl.com` | No Certificate Transparency proof | - | Not checked: Certificate Transparency |
+| `sha256.badssl.com` | Nothing wrong (control) | not HH-TLS-001 | Correct: no false alarm |
+| `tls-v1-0.badssl.com:1010` | TLS 1.0 | HH-TLS-007 | Detected |
+| `tls-v1-1.badssl.com:1011` | TLS 1.1 | HH-TLS-007 | Detected |
+| `tls-v1-2.badssl.com:1012` | TLS 1.2 without TLS 1.3 | HH-TLS-009 | Detected |
+| `rc4.badssl.com` | RC4 cipher suites | HH-TLS-012 | Can't test: this OpenSSL can't make that handshake |
+| `rc4-md5.badssl.com` | RC4 with MD5 | HH-TLS-012 | Can't test: this OpenSSL can't make that handshake |
+| `3des.badssl.com` | 3DES cipher suites | HH-TLS-013 | Can't test: this OpenSSL can't make that handshake |
+| `null.badssl.com` | No encryption (NULL) | HH-TLS-010 | Detected |
+| `dh480.badssl.com` | 480-bit Diffie-Hellman | HH-TLS-015 | Detected |
+| `dh512.badssl.com` | 512-bit Diffie-Hellman | HH-TLS-015 | Detected |
+| `dh1024.badssl.com` | 1024-bit Diffie-Hellman | HH-TLS-016 | Detected |
+| `dh2048.badssl.com` | 2048-bit Diffie-Hellman (control) | not HH-TLS-015, not HH-TLS-016 | Correct: no false alarm |
+| `static-rsa.badssl.com` | No forward secrecy | HH-TLS-014 | Detected |
+| `mixed-script.badssl.com` | Script over HTTP on an HTTPS page | HH-PAGE-001 | Detected |
+| `mixed.badssl.com` | Image over HTTP on an HTTPS page | HH-PAGE-002 | Detected |
+| `mixed-form.badssl.com` | Form that submits over HTTP | HH-PAGE-005 | Detected |
+| `http-password.badssl.com` | Password field on an HTTP page | HH-PAGE-004 | Detected |
+| `http-login.badssl.com` | Login form on an HTTP page | HH-PAGE-004 | Detected |
+| `http.badssl.com` | Plain HTTP site | HH-HTTPS-001 | Detected |
+| `hsts.badssl.com` | HSTS turned on (control) | not HH-HSTS-001 | Correct: no false alarm |
+
+- **Can't test:** the OpenSSL that Python uses on GitHub's servers no longer includes RC4 or 3DES at all, so HeaderHawk can't offer those suites in a handshake. The report says the server refused every suite HeaderHawk could offer and names the ones it couldn't test, instead of calling the server safe.
+- **Not checked:** certificate revocation and Certificate Transparency aren't checked yet. See [Not built](#not-built).
+
+To run it yourself: `python scripts/accuracy.py`. It needs a direct internet connection, without a proxy.
 
 ## Architecture
 
@@ -484,7 +527,7 @@ pytest -q
 ## Not built
 
 - **Attacks.** No payloads, no fuzzing, no brute-forcing. This is the design, not a gap.
-- **SSLv2, SSLv3 and export cipher suites.** Current OpenSSL builds can't make these handshakes, so they can't be tested.
+- **SSLv2, SSLv3 and export cipher suites.** Current OpenSSL builds can't make these handshakes, so they can't be tested. Most can't offer RC4 or 3DES either; see [Accuracy](#accuracy).
 - **Revocation and Certificate Transparency.** A revoked certificate, or one missing from the public CT logs, passes the certificate check.
 - **CVE matching.** End-of-life versions are flagged, but a supported version with a known vulnerability is not.
 - **Packages.** HeaderHawk isn't on PyPI or Docker Hub yet; install it from GitHub.
