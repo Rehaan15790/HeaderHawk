@@ -1,3 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "headerhawk"
+dynamic = ["version"]
+description = "Passive web security scanner: headers, TLS, CORS, cookies and exposed files, with fix advice and an A-F grade."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rehaan15790" }]
+requires-python = ">=3.9"
+dependencies = ["requests>=2.31", "urllib3>=1.26"]
+keywords = ["security", "scanner", "http-headers", "tls", "csp", "cors"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "trustme>=1.1"]
+
+[project.scripts]
+headerhawk = "headerhawk.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Rehaan15790/HeaderHawk"
+Issues = "https://github.com/Rehaan15790/HeaderHawk/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "headerhawk.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["headerhawk*"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

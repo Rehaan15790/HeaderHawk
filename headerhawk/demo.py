@@ -4,10 +4,11 @@ LEAKED_FILES = {
     "/.git/HEAD": b"ref: refs/heads/main\n",
     "/.env": b"DB_PASSWORD=hunter2\nSECRET_KEY=change-me\n",
 }
+PORT = 8765
 PAGE = b"<!DOCTYPE html><html><body><h1>Demo shop</h1><p>Page not found</p></body></html>"
 
 
-class H(BaseHTTPRequestHandler):
+class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             self.send_response(302)
@@ -38,5 +39,5 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Demo server with insecure settings on http://127.0.0.1:8765 (Ctrl+C to stop)")
-    HTTPServer(("127.0.0.1", 8765), H).serve_forever()
+    print(f"Demo server with insecure settings on http://127.0.0.1:{PORT} (Ctrl+C to stop)")
+    HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

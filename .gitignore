@@ -6,3 +6,6 @@ report*.html
 report*.json
 
 .pytest_cache/
+build/
+dist/
+*.egg-info/

@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">HeaderHawk</title>
+  <desc id="desc">Passive web security scanner. Finds misconfigurations, explains each fix and grades the site from A to F. Passive checks only.</desc>
+  <style>
+    .sans { font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; }
+    .cursor { animation: blink 1.1s steps(1, end) infinite; }
+    .sweep { animation: sweep 3.2s ease-in-out infinite; }
+    .p0 { animation: p0 10s steps(1, end) infinite; }
+    .p1, .p2, .p3, .x1, .x2, .x3 { opacity: 0; }
+    .p1 { animation: p1 10s steps(1, end) infinite; }
+    .p2 { animation: p2 10s steps(1, end) infinite; }
+    .p3, .x3 { animation: p3 10s steps(1, end) infinite; }
+    .x1 { animation: x1 10s steps(1, end) infinite; }
+    .x2 { animation: x2 10s steps(1, end) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes sweep { 50% { transform: translateY(148px); } }
+    @keyframes p0 { 0% { opacity: 1; } 25% { opacity: 0; } }
+    @keyframes p1 { 0% { opacity: 0; } 25% { opacity: 1; } 50% { opacity: 0; } }
+    @keyframes p2 { 0% { opacity: 0; } 50% { opacity: 1; } 75% { opacity: 0; } }
+    @keyframes p3 { 0% { opacity: 0; } 75% { opacity: 1; } }
+    @keyframes x1 { 0% { opacity: 0; } 25% { opacity: 1; } }
+    @keyframes x2 { 0% { opacity: 0; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .cursor, .sweep, .p0, .p1, .p2, .p3, .x1, .x2, .x3 { animation: none; }
+      .p0 { opacity: 0; }
+      .p3, .x1, .x2, .x3 { opacity: 1; }
+    }
+  </style>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffb224" stroke-opacity="0.05"/>
+    </pattern>
+    <pattern id="chevrons" width="32" height="48" patternUnits="userSpaceOnUse">
+      <path d="M8 16L16 24L8 32" fill="none" stroke="#ffb224" stroke-width="3" stroke-opacity="0.8"/>
+      <path d="M18 16L26 24L18 32" fill="none" stroke="#ffb224" stroke-width="3" stroke-opacity="0.35"/>
+    </pattern>
+    <clipPath id="inner">
+      <path d="M176 88L248 113V168C248 213 219 242 176 257C133 242 104 213 104 168V113Z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1280" height="400" fill="#100f0c"/>
+  <rect width="1280" height="352" fill="url(#grid)"/>
+
+  <path d="M176 72L262 102V168C262 223 226 256 176 274C126 256 90 223 90 168V102Z" fill="#ffb224"/>
+  <path d="M176 88L248 113V168C248 213 219 242 176 257C133 242 104 213 104 168V113Z" fill="#100f0c"/>
+  <path d="M122 170Q176 118 230 170Q176 222 122 170Z" fill="#ffb224"/>
+  <circle cx="176" cy="170" r="19" fill="#100f0c"/>
+  <circle cx="176" cy="170" r="7" fill="#ffb224"/>
+  <g clip-path="url(#inner)">
+    <g class="sweep">
+      <rect x="104" y="96" width="144" height="16" fill="#ffb224" fill-opacity="0.08"/>
+      <rect x="104" y="110" width="144" height="2" fill="#ffb224" fill-opacity="0.7"/>
+    </g>
+  </g>
+
+  <g class="sans" font-size="76" font-weight="900">
+    <text x="300" y="194" textLength="570" lengthAdjust="spacing"><tspan fill="#f1ede4">HEADER</tspan><tspan fill="#ffb224">HAWK</tspan></text>
+  </g>
+  <text x="304" y="242" class="sans" font-size="19" font-weight="600" fill="#a39e93" textLength="440" lengthAdjust="spacing">PASSIVE WEB SECURITY SCANNER</text>
+
+  <text x="304" y="302" class="mono" font-size="20" textLength="444" lengthAdjust="spacingAndGlyphs"><tspan fill="#ffb224">$</tspan><tspan fill="#f1ede4"> headerhawk example.com --authorized</tspan></text>
+  <rect class="cursor" x="754" y="285" width="11" height="21" fill="#ffb224"/>
+
+  <rect x="900" y="56" width="288" height="252" rx="10" fill="#1a1813" stroke="#ffb224" stroke-opacity="0.25"/>
+  <text x="1032" y="98" class="sans" font-size="12" font-weight="700" fill="#a39e93" textLength="92" lengthAdjust="spacing">SCAN REPORT</text>
+  <text x="1032" y="124" class="mono" font-size="15" fill="#f1ede4">example.com</text>
+
+  <g class="p0">
+    <rect x="920" y="76" width="92" height="104" rx="8" fill="#100f0c" stroke="#f97066" stroke-width="2"/>
+    <text x="966" y="146" text-anchor="middle" class="sans" font-size="66" font-weight="900" fill="#f97066">F</text>
+    <text x="966" y="168" text-anchor="middle" class="mono" font-size="13" fill="#a39e93">37/100</text>
+    <text x="1032" y="156" class="mono" font-size="13" fill="#a39e93">4 findings</text>
+  </g>
+  <g class="p1">
+    <rect x="920" y="76" width="92" height="104" rx="8" fill="#100f0c" stroke="#fdb022" stroke-width="2"/>
+    <text x="966" y="146" text-anchor="middle" class="sans" font-size="66" font-weight="900" fill="#fdb022">D</text>
+    <text x="966" y="168" text-anchor="middle" class="mono" font-size="13" fill="#a39e93">62/100</text>
+    <text x="1032" y="156" class="mono" font-size="13" fill="#a39e93">3 findings</text>
+  </g>
+  <g class="p2">
+    <rect x="920" y="76" width="92" height="104" rx="8" fill="#100f0c" stroke="#47cd89" stroke-width="2"/>
+    <text x="966" y="146" text-anchor="middle" class="sans" font-size="66" font-weight="900" fill="#47cd89">B</text>
+    <text x="966" y="168" text-anchor="middle" class="mono" font-size="13" fill="#a39e93">87/100</text>
+    <text x="1032" y="156" class="mono" font-size="13" fill="#a39e93">2 findings</text>
+  </g>
+  <g class="p3">
+    <rect x="920" y="76" width="92" height="104" rx="8" fill="#100f0c" stroke="#47cd89" stroke-width="2"/>
+    <text x="966" y="146" text-anchor="middle" class="sans" font-size="66" font-weight="900" fill="#47cd89">A</text>
+    <text x="966" y="168" text-anchor="middle" class="mono" font-size="13" fill="#a39e93">97/100</text>
+    <text x="1032" y="156" class="mono" font-size="13" fill="#a39e93">1 finding</text>
+  </g>
+
+  <g class="sans" font-size="10" font-weight="700" text-anchor="middle">
+    <rect x="920" y="196" width="56" height="18" rx="4" fill="none" stroke="#f97066"/>
+    <text x="948" y="209" fill="#f97066">HIGH</text>
+    <rect x="920" y="222" width="56" height="18" rx="4" fill="none" stroke="#f97066"/>
+    <text x="948" y="235" fill="#f97066">HIGH</text>
+    <rect x="920" y="248" width="56" height="18" rx="4" fill="none" stroke="#fdb022"/>
+    <text x="948" y="261" fill="#fdb022">MEDIUM</text>
+    <rect x="920" y="274" width="56" height="18" rx="4" fill="none" stroke="#84adff"/>
+    <text x="948" y="287" fill="#84adff">LOW</text>
+  </g>
+  <g class="mono" font-size="13" fill="#f1ede4">
+    <text x="988" y="209">/.env exposed</text>
+    <text x="988" y="235">no HTTPS redirect</text>
+    <text x="988" y="261">'unsafe-inline'</text>
+    <text x="988" y="287">nginx/1.25.3</text>
+  </g>
+  <g class="x1">
+    <rect x="916" y="194" width="264" height="22" fill="#1a1813" fill-opacity="0.6"/>
+    <path d="M988 205H1136" stroke="#a39e93" stroke-width="1.5"/>
+    <path d="M1150 205L1156 211L1168 199" fill="none" stroke="#47cd89" stroke-width="2.5"/>
+  </g>
+  <g class="x2">
+    <rect x="916" y="220" width="264" height="22" fill="#1a1813" fill-opacity="0.6"/>
+    <path d="M988 231H1136" stroke="#a39e93" stroke-width="1.5"/>
+    <path d="M1150 231L1156 237L1168 225" fill="none" stroke="#47cd89" stroke-width="2.5"/>
+  </g>
+  <g class="x3">
+    <rect x="916" y="246" width="264" height="22" fill="#1a1813" fill-opacity="0.6"/>
+    <path d="M988 257H1136" stroke="#a39e93" stroke-width="1.5"/>
+    <path d="M1150 257L1156 263L1168 251" fill="none" stroke="#47cd89" stroke-width="2.5"/>
+  </g>
+
+  <rect y="352" width="1280" height="48" fill="#18160f"/>
+  <rect y="352" width="1280" height="48" fill="url(#chevrons)"/>
+  <rect x="96" y="362" width="462" height="28" fill="#100f0c"/>
+  <text x="112" y="382" class="sans" font-size="14" font-weight="700" fill="#ffb224" textLength="430" lengthAdjust="spacing">PASSIVE CHECKS ONLY · NO ATTACK PAYLOADS</text>
+</svg>
