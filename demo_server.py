@@ -1,5 +1,12 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+LEAKED_FILES = {
+    "/.git/HEAD": b"ref: refs/heads/main\n",
+    "/.env": b"DB_PASSWORD=hunter2\nSECRET_KEY=change-me\n",
+}
+PAGE = b"<!DOCTYPE html><html><body><h1>Demo shop</h1><p>Page not found</p></body></html>"
+
+
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
@@ -8,7 +15,14 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Set-Cookie", "session=abc; Path=/")
             self.end_headers()
             return
+        if self.path in LEAKED_FILES:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.end_headers()
+            self.wfile.write(LEAKED_FILES[self.path])
+            return
         self.send_response(200)
+        self.send_header("Content-Type", "text/html")
         self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval' *; frame-ancestors *")
         self.send_header("X-Content-Type-Options", "yes")
         self.send_header("Referrer-Policy", "unsafe-url")
@@ -17,8 +31,11 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Credentials", "true")
         self.send_header("Set-Cookie", "pref=dark; SameSite=None; HttpOnly")
         self.end_headers()
-        self.wfile.write(b"ok")
-    def log_message(self, *a): pass
+        self.wfile.write(PAGE)
+
+    def log_message(self, *a):
+        pass
+
 
 if __name__ == "__main__":
     print("Demo server with insecure settings on http://127.0.0.1:8765 (Ctrl+C to stop)")

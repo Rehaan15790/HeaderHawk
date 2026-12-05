@@ -30,8 +30,9 @@ def response(*cookies):
 
 
 def report(*findings, final_url="https://example.test/"):
+    score, letter = s.grade(findings)
     return {"target": "https://example.test", "final_url": final_url, "status": 200,
-            "scanned_at": "2026-01-01T00:00:00+00:00", "findings": list(findings)}
+            "scanned_at": "2026-01-01T00:00:00+00:00", "score": score, "grade": letter, "findings": list(findings)}
 
 
 @pytest.mark.parametrize("url,expected", [

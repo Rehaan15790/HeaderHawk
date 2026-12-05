@@ -8,6 +8,10 @@ import demo_server
 import scanner as s
 
 
+def levels(findings):
+    return [(f["check"], f["severity"]) for f in findings]
+
+
 def closed_port():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -26,8 +30,13 @@ def test_scan_demo_server(serve):
     report = s.scan(f"http://127.0.0.1:{port}/")
     found = [f["message"] for f in report["findings"]]
     assert report["final_url"] == f"http://127.0.0.1:{port}/home"
-    assert s.count_severities(report) == {"high": 2, "medium": 8, "low": 5, "info": 0}
+    assert s.count_severities(report) == {"high": 4, "medium": 8, "low": 5, "info": 0}
+    assert (report["score"], report["grade"]) == (0, "F")
     assert "Cookie 'session' missing: secure, samesite" in found
+    assert [m for m in found if m.startswith(("Git", "Environment"))] == [
+        "Git repository exposed: the source code and its history can be downloaded (/.git/HEAD)",
+        "Environment file exposed: it usually holds passwords and API keys (/.env)",
+    ]
     assert "X-Powered-By header reveals: PHP/5.6.40" in found
     assert [f["severity"] for f in report["findings"]] == sorted((f["severity"] for f in report["findings"]), key=s.ORDER.get)
 
@@ -45,8 +54,9 @@ def test_http_redirect_chain(serve):
 
 def test_http_without_redirect(serve):
     port = serve()
-    assert s.check_http_redirect("127.0.0.1", port) == [
-        s.finding("https", "high", f"Plain HTTP version does not redirect to HTTPS (http://127.0.0.1:{port}/)")]
+    found = s.check_http_redirect("127.0.0.1", port)
+    assert levels(found) == [("https", "high")]
+    assert found[0]["message"] == f"Plain HTTP version does not redirect to HTTPS (http://127.0.0.1:{port}/)"
 
 
 def test_http_redirect_loop(serve):
