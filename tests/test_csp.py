@@ -1,7 +1,7 @@
 import pytest
 from requests.structures import CaseInsensitiveDict
 
-from headerhawk.checks.csp import check_csp, parse_csp
+from headerhawk.checks.csp import check_csp, parse_csp, policies
 
 
 def messages(policy=None, **extra):
@@ -57,3 +57,13 @@ def test_csp_weakness_in_every_policy_is_reported():
         "CSP allows 'unsafe-eval' (eval() and similar)",
         "CSP allows scripts from overly broad sources: https:",
     ]
+
+
+def test_csp_in_a_meta_tag_counts():
+    h = CaseInsensitiveDict()
+    assert check_csp(h, ["default-src 'self'"]) == []
+    assert [f["id"] for f in check_csp(h, ["script-src 'self' 'unsafe-inline'"])] == ["HH-CSP-004"]
+    assert [f["id"] for f in check_csp(CaseInsensitiveDict({"Content-Security-Policy": "script-src 'unsafe-inline'"}),
+                                       ["script-src 'self'"])] == []
+    assert policies(CaseInsensitiveDict({"Content-Security-Policy": "img-src *"}), ["upgrade-insecure-requests"]) == [
+        {"img-src": ["*"]}, {"upgrade-insecure-requests": []}]

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from headerhawk import net
 from headerhawk.checks import files
 
 SOFT_404 = b"<!DOCTYPE html><html><head><title>Not found</title></head><body>Sorry, PHP Version page phpinfo() moved</body></html>"
@@ -67,13 +68,15 @@ def test_exposed_files_need_real_content(serve):
         ("medium", "/phpinfo.php)"), ("medium", "/server-status)"),
     ]
     assert all(f["check"] == "files" and f["fix"] for f in found)
+    assert [f["id"] for f in found] == ["HH-FILE-001", "HH-FILE-005", "HH-FILE-006", "HH-FILE-006", "HH-FILE-008", "HH-FILE-009"]
+    assert found[2]["fingerprint"] == "HH-FILE-006:/backup.zip" and found[2]["urls"] == [f"http://127.0.0.1:{port}/backup.zip"]
 
 
 def test_exposed_files_ignore_an_unreachable_site(closed_port):
     assert files.check_exposed_files(f"http://127.0.0.1:{closed_port}") == []
 
 
-def test_read_start_stops_at_the_limit():
+def test_read_body_stops_at_the_limit():
     chunks = iter([b"a" * 8192] * 100)
-    assert len(files.read_start(SimpleNamespace(iter_content=lambda size: chunks), limit=10000)) == 10000
+    assert len(net.read_body(SimpleNamespace(iter_content=lambda size: chunks), 10000)) == 10000
     assert next(chunks)

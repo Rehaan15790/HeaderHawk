@@ -1,0 +1,21 @@
+name: accuracy
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/accuracy.py"
+      - ".github/workflows/accuracy.yml"
+
+jobs:
+  badssl:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e .
+      - name: Scan badssl.com test sites
+        shell: bash
+        run: python scripts/accuracy.py | tee -a "$GITHUB_STEP_SUMMARY"

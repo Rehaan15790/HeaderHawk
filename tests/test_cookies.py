@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import pytest
 from urllib3._collections import HTTPHeaderDict
 
 from headerhawk.checks.cookies import check_cookies
@@ -38,3 +39,21 @@ def test_script_readable_cookie_is_low():
 
 def test_secure_cookie_has_no_findings():
     assert check_cookies([response("id=1; Secure; HttpOnly; SameSite=Strict")]) == []
+
+
+@pytest.mark.parametrize("cookie,expected", [
+    ("__Host-id=1; Secure; HttpOnly; SameSite=Lax; Path=/", []),
+    ("__Host-id=1; Secure; HttpOnly; SameSite=Lax; Path=/; Domain=example.com", ["HH-COOKIE-004"]),
+    ("__host-id=1; Secure; HttpOnly; SameSite=Lax", ["HH-COOKIE-004"]),
+    ("__Secure-id=1; Secure; HttpOnly; SameSite=Lax", []),
+    ("__Secure-id=1; HttpOnly; SameSite=Lax", ["HH-COOKIE-001", "HH-COOKIE-004"]),
+    ("sessionid=1; Secure; HttpOnly; SameSite=Lax; Path=/", ["HH-COOKIE-005"]),
+    ("sessionid=1; Secure; HttpOnly; SameSite=Lax; Path=/; Domain=example.com", []),
+    ("theme=dark; Secure; HttpOnly; SameSite=Lax; Path=/", []),
+])
+def test_cookie_prefixes(cookie, expected):
+    assert [f["id"] for f in check_cookies([response(cookie)])] == expected
+
+
+def test_cookie_findings_are_fingerprinted_by_name():
+    assert [f["fingerprint"] for f in check_cookies([response("a=1; Secure; SameSite=Lax")])] == ["HH-COOKIE-003:a"]

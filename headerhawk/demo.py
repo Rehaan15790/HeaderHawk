@@ -5,7 +5,12 @@ LEAKED_FILES = {
     "/.env": b"DB_PASSWORD=hunter2\nSECRET_KEY=change-me\n",
 }
 PORT = 8765
-PAGE = b"<!DOCTYPE html><html><body><h1>Demo shop</h1><p>Page not found</p></body></html>"
+PAGE = b"""<!DOCTYPE html>
+<html><head><title>Demo shop</title><meta name="generator" content="WordPress 4.9.8">
+<script src="https://cdn.example.com/jquery-1.12.4.min.js"></script></head>
+<body><h1>Demo shop</h1><p>Page not found</p>
+<form action="/login" method="post"><input name="user"><input type="password" name="password"><button>Sign in</button></form>
+<a href="/about">About us</a> <a href="/contact">Contact</a></body></html>"""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -27,6 +32,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval' *; frame-ancestors *")
         self.send_header("X-Content-Type-Options", "yes")
         self.send_header("Referrer-Policy", "unsafe-url")
+        self.send_header("X-XSS-Protection", "1; mode=block")
         self.send_header("X-Powered-By", "PHP/5.6.40")
         self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", "*"))
         self.send_header("Access-Control-Allow-Credentials", "true")

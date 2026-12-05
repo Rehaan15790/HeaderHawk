@@ -59,3 +59,48 @@ def test_fetch_does_not_call_other_tls_errors_certificate_problems(monkeypatch):
     monkeypatch.setattr(requests, "get", fake_get)
     with pytest.raises(requests.exceptions.SSLError):
         net.fetch("https://example.test")
+
+
+def test_throttle_spaces_out_requests(monkeypatch):
+    clock = [100.0]
+    sleeps = []
+    monkeypatch.setattr(net.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(net.time, "sleep", sleeps.append)
+    throttle = net.Throttle(4)
+    for _ in range(3):
+        throttle.wait()
+    assert sleeps == [0, 0.25, 0.5]
+    throttle.set_rate(0)
+    throttle.wait()
+    assert len(sleeps) == 3
+
+
+def test_get_adds_the_user_agent(monkeypatch):
+    seen = []
+    monkeypatch.setattr(requests, "get", lambda url, **kw: seen.append(kw["headers"]) or "r")
+    assert net.get("https://example.test", headers={"Origin": "o"}) == "r"
+    assert seen == [{"User-Agent": net.UA, "Origin": "o"}]
+
+
+class FakeResponse:
+    def __init__(self, body, content_type):
+        self.headers = {"Content-Type": content_type}
+        self.body = body
+
+    def iter_content(self, size):
+        yield self.body
+
+
+@pytest.mark.parametrize("body,content_type,expected", [
+    ("café".encode(), "text/html", "café"),
+    ("café".encode("latin-1"), "text/html; charset=ISO-8859-1", "café"),
+    ("café".encode(), "text/html; charset=\"nope\"", "café"),
+])
+def test_read_text_uses_the_charset(body, content_type, expected):
+    assert net.read_text(FakeResponse(body, content_type)) == expected
+
+
+def test_is_html_and_origin():
+    assert net.is_html(FakeResponse(b"", "text/HTML; charset=utf-8")) and not net.is_html(FakeResponse(b"", "application/json"))
+    assert net.origin("https://Example.com/a") == net.origin("https://example.com:443/b") == ("https", "example.com", 443)
+    assert net.origin("http://example.com/") != net.origin("https://example.com/")
