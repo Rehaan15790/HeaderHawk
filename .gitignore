@@ -4,3 +4,5 @@ __pycache__/
 venv/
 report*.html
 report*.json
+
+.pytest_cache/
